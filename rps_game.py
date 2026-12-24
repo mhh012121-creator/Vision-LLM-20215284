@@ -42,16 +42,6 @@ def classify_rps(hand):
     return "?"
 
 
-# 승패 판정: 1이면 왼쪽 승, -1이면 오른쪽 승, 0이면 무승부, None이면 판정 불가
-def judge(left, right):
-    if "?" in (left, right):
-        return None
-    if left == right:
-        return 0
-    wins = {("ROCK", "SCISSORS"), ("SCISSORS", "PAPER"), ("PAPER", "ROCK")}
-    return 1 if (left, right) in wins else -1
-
-
 base_option = python.BaseOptions(model_asset_path="src/models/MediaPipe/hand_landmarker.task")  # 모델 경로 지정하는 옵션
 options = vision.HandLandmarkerOptions(base_options=base_option, num_hands=2)                   # 모델 경로와 최대 손 개수 지정
 hand_detector = vision.HandLandmarker.create_from_options(options)                              # 해당 옵션으로 손 검출하는 객체 생성
@@ -121,18 +111,41 @@ while True:
     left_move = classify_rps(left_hand) if left_hand else "-"
     right_move = classify_rps(right_hand) if right_hand else "-"
 
-    # 승패 판정 후 색 결정 (이긴 쪽 초록, 진 쪽 빨강, 무승부/판정 불가는 노랑)
-    left_color = right_color = YELLOW
-    left_result = right_result = ""
-    outcome = judge(left_move, right_move) if left_hand and right_hand else None
-    if outcome == 1:
-        left_color, right_color = GREEN, RED
-        left_result, right_result = "WIN", "LOSE"
-    elif outcome == -1:
-        left_color, right_color = RED, GREEN
-        left_result, right_result = "LOSE", "WIN"
-    elif outcome == 0:
-        left_result = right_result = "DRAW"
+    # 승패 판정 (winner: "LEFT", "RIGHT", "DRAW", "" 중 하나)
+    winner = ""
+    if left_hand is not None and right_hand is not None:
+        if left_move == "?" or right_move == "?":
+            winner = ""
+        elif left_move == right_move:
+            winner = "DRAW"
+        elif left_move == "ROCK" and right_move == "SCISSORS":
+            winner = "LEFT"
+        elif left_move == "SCISSORS" and right_move == "PAPER":
+            winner = "LEFT"
+        elif left_move == "PAPER" and right_move == "ROCK":
+            winner = "LEFT"
+        else:
+            winner = "RIGHT"
+
+    # 승패에 따라 색과 글자 결정 (이긴 쪽 초록, 진 쪽 빨강, 그 외 노랑)
+    left_color = YELLOW
+    right_color = YELLOW
+    left_result = ""
+    right_result = ""
+
+    if winner == "LEFT":
+        left_color = GREEN
+        right_color = RED
+        left_result = "WIN"
+        right_result = "LOSE"
+    elif winner == "RIGHT":
+        left_color = RED
+        right_color = GREEN
+        left_result = "LOSE"
+        right_result = "WIN"
+    elif winner == "DRAW":
+        left_result = "DRAW"
+        right_result = "DRAW"
 
     # 각 손에 skeleton과 관절 점, 승패 색의 테두리 박스 그리기
     for hand, color in ((left_hand, left_color), (right_hand, right_color)):
@@ -151,7 +164,7 @@ while True:
         cv2.rectangle(frame, (min(xs) - 20, min(ys) - 20), (max(xs) + 20, max(ys) + 20), color, 4)
 
     # 승패 색으로 화면 좌/우 절반에 반투명 overlay
-    if outcome in (1, -1):
+    if winner == "LEFT" or winner == "RIGHT":
         overlay = frame.copy()
         cv2.rectangle(overlay, (0, 0), (w // 2, h), left_color, -1)
         cv2.rectangle(overlay, (w // 2, 0), (w, h), right_color, -1)
