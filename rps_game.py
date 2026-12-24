@@ -1,3 +1,4 @@
+import time
 import cv2
 import numpy as np
 import mediapipe as mp
@@ -66,6 +67,20 @@ YELLOW = (0, 255, 255)
 WHITE = (255, 255, 255)
 FONT = cv2.FONT_HERSHEY_SIMPLEX
 
+# 게임 진행 상태
+# "WAIT"   : 스페이스바 누르기 전 대기
+# "COUNT"  : 3, 2, 1 카운트다운 중
+# "RESULT" : 결과 화면 표시 중
+state = "WAIT"
+start_time = 0         # 카운트다운 / 결과 표시 시작 시각
+count_seconds = 3      # 카운트다운 길이 (초)
+result_seconds = 3     # 결과 화면 유지 시간 (초)
+
+# 카운트가 끝난 순간 고정해 둘 결과
+final_left_move = "-"
+final_right_move = "-"
+winner = ""
+
 pipeline = (
     "nvarguscamerasrc sensor-id=0 ! "
     "video/x-raw(memory:NVMM), width=1280, height=720, framerate=30/1 ! "
@@ -84,8 +99,14 @@ while True:
 
     if not ret:
         break
-    if cv2.waitKey(1) & 0xFF == ord("q"):
+
+    # 키 입력 (q: 종료, 스페이스바: 게임 시작)
+    key = cv2.waitKey(1) & 0xFF
+    if key == ord("q"):
         break
+    if key == ord(" ") and state == "WAIT":
+        state = "COUNT"
+        start_time = time.time()
 
     # 이미지 반전 및 RGB로 색공간 변환 (02 코드와 동일한 전처리)
     frame = cv2.flip(frame, 0)
@@ -99,55 +120,88 @@ while True:
     # 손목(0번) x좌표 기준으로 정렬 → 화면 왼쪽 손이 왼쪽 플레이어, 오른쪽 손이 오른쪽 플레이어
     hands = sorted(result.hand_landmarks, key=lambda hand: hand[0].x)
 
-    left_hand = right_hand = None
+    left_hand = None
+    right_hand = None
     if len(hands) == 2:
-        left_hand, right_hand = hands
+        left_hand = hands[0]
+        right_hand = hands[1]
     elif len(hands) == 1:
         if hands[0][0].x < 0.5:
             left_hand = hands[0]
         else:
             right_hand = hands[0]
 
-    left_move = classify_rps(left_hand) if left_hand else "-"
-    right_move = classify_rps(right_hand) if right_hand else "-"
+    # 지금 프레임에서 각 손이 낸 것
+    left_move = "-"
+    right_move = "-"
+    if left_hand is not None:
+        left_move = classify_rps(left_hand)
+    if right_hand is not None:
+        right_move = classify_rps(right_hand)
 
-    # 승패 판정 (winner: "LEFT", "RIGHT", "DRAW", "" 중 하나)
-    winner = ""
-    if left_hand is not None and right_hand is not None:
-        if left_move == "?" or right_move == "?":
-            winner = ""
-        elif left_move == right_move:
-            winner = "DRAW"
-        elif left_move == "ROCK" and right_move == "SCISSORS":
-            winner = "LEFT"
-        elif left_move == "SCISSORS" and right_move == "PAPER":
-            winner = "LEFT"
-        elif left_move == "PAPER" and right_move == "ROCK":
-            winner = "LEFT"
-        else:
-            winner = "RIGHT"
+    # 경과 시간
+    elapsed = time.time() - start_time
 
-    # 승패에 따라 색과 글자 결정 (이긴 쪽 초록, 진 쪽 빨강, 그 외 노랑)
+    # 카운트다운이 끝나는 순간 → 그때 낸 손으로 승패 판정 후 결과 고정
+    if state == "COUNT" and elapsed >= count_seconds:
+        final_left_move = left_move
+        final_right_move = right_move
+
+        winner = ""
+        if left_hand is not None and right_hand is not None:
+            if left_move == "?" or right_move == "?":
+                winner = ""
+            elif left_move == right_move:
+                winner = "DRAW"
+            elif left_move == "ROCK" and right_move == "SCISSORS":
+                winner = "LEFT"
+            elif left_move == "SCISSORS" and right_move == "PAPER":
+                winner = "LEFT"
+            elif left_move == "PAPER" and right_move == "ROCK":
+                winner = "LEFT"
+            else:
+                winner = "RIGHT"
+
+        state = "RESULT"
+        start_time = time.time()
+        elapsed = 0
+
+    # 결과 화면이 끝나면 다시 대기 상태로
+    if state == "RESULT" and elapsed >= result_seconds:
+        state = "WAIT"
+
+    # 화면에 보여줄 값과 색 결정
     left_color = YELLOW
     right_color = YELLOW
     left_result = ""
     right_result = ""
 
-    if winner == "LEFT":
-        left_color = GREEN
-        right_color = RED
-        left_result = "WIN"
-        right_result = "LOSE"
-    elif winner == "RIGHT":
-        left_color = RED
-        right_color = GREEN
-        left_result = "LOSE"
-        right_result = "WIN"
-    elif winner == "DRAW":
-        left_result = "DRAW"
-        right_result = "DRAW"
+    if state == "RESULT":
+        show_left = final_left_move
+        show_right = final_right_move
 
-    # 각 손에 skeleton과 관절 점, 승패 색의 테두리 박스 그리기
+        if winner == "LEFT":
+            left_color = GREEN
+            right_color = RED
+            left_result = "WIN"
+            right_result = "LOSE"
+        elif winner == "RIGHT":
+            left_color = RED
+            right_color = GREEN
+            left_result = "LOSE"
+            right_result = "WIN"
+        elif winner == "DRAW":
+            left_result = "DRAW"
+            right_result = "DRAW"
+        else:
+            left_result = "RETRY"
+            right_result = "RETRY"
+    else:
+        # 대기 / 카운트 중에는 지금 낸 손을 실시간으로 표시
+        show_left = left_move
+        show_right = right_move
+
+    # 각 손에 skeleton과 관절 점, 색 테두리 박스 그리기
     for hand, color in ((left_hand, left_color), (right_hand, right_color)):
         if hand is None:
             continue
@@ -163,8 +217,8 @@ while True:
         ys = [p[1] for p in points]
         cv2.rectangle(frame, (min(xs) - 20, min(ys) - 20), (max(xs) + 20, max(ys) + 20), color, 4)
 
-    # 승패 색으로 화면 좌/우 절반에 반투명 overlay
-    if winner == "LEFT" or winner == "RIGHT":
+    # 결과 화면일 때 승패 색으로 화면 좌/우 절반에 반투명 overlay
+    if state == "RESULT" and (winner == "LEFT" or winner == "RIGHT"):
         overlay = frame.copy()
         cv2.rectangle(overlay, (0, 0), (w // 2, h), left_color, -1)
         cv2.rectangle(overlay, (w // 2, 0), (w, h), right_color, -1)
@@ -173,20 +227,26 @@ while True:
     # 화면 중앙 구분선
     cv2.line(frame, (w // 2, 0), (w // 2, h), WHITE, 2)
 
-    # 좌측 상단: 왼쪽 플레이어 결과
-    cv2.putText(frame, f"LEFT: {left_move}", (20, 45), FONT, 1.2, left_color, 3)
+    # 좌측 상단: 왼쪽 플레이어
+    cv2.putText(frame, f"LEFT: {show_left}", (20, 45), FONT, 1.2, left_color, 3)
     cv2.putText(frame, left_result, (20, 95), FONT, 1.2, left_color, 3)
 
-    # 우측 상단: 오른쪽 플레이어 결과
-    right_text = f"RIGHT: {right_move}"
+    # 우측 상단: 오른쪽 플레이어
+    right_text = f"RIGHT: {show_right}"
     rw = cv2.getTextSize(right_text, FONT, 1.2, 3)[0][0]
     cv2.putText(frame, right_text, (w - rw - 20, 45), FONT, 1.2, right_color, 3)
     rrw = cv2.getTextSize(right_result, FONT, 1.2, 3)[0][0]
     cv2.putText(frame, right_result, (w - rrw - 20, 95), FONT, 1.2, right_color, 3)
 
-    # 손이 2개가 아닐 때 안내 문구
-    if len(hands) < 2:
-        msg = "Show two hands!"
+    # 화면 가운데: 카운트다운 숫자
+    if state == "COUNT":
+        number = str(count_seconds - int(elapsed))   # 3 → 2 → 1
+        nw, nh = cv2.getTextSize(number, FONT, 6, 12)[0]
+        cv2.putText(frame, number, ((w - nw) // 2, (h + nh) // 2), FONT, 6, WHITE, 12)
+
+    # 화면 아래: 안내 문구
+    if state == "WAIT":
+        msg = "Press SPACE to start"
         mw = cv2.getTextSize(msg, FONT, 1.0, 2)[0][0]
         cv2.putText(frame, msg, ((w - mw) // 2, h - 30), FONT, 1.0, WHITE, 2)
 
