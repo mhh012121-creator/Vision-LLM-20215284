@@ -1,3 +1,6 @@
 src/datasets/*
 *.tar
 *.tar.gz
+.env
+.venv
+src/datasets
