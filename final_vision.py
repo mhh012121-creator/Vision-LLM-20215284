@@ -78,6 +78,7 @@ while True:
     ret, frame = cap.read()
 
     if not ret:
+        print("카메라에서 영상을 받지 못했습니다.")
         break
 
     key = cv2.waitKey(1) & 0xFF

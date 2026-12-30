@@ -11,6 +11,7 @@
 
 | 파일 | 역할 |
 |---|---|
+| `final_main.py` | 아래 두 파일을 한 번에 실행하고 종료 |
 | `final_vision.py` | CSI 카메라, YOLO 물건 탐지, 이벤트 감지, 이미지와 JSON 저장 |
 | `final_llm.py` | 음성 인식(Whisper), 이미지 이해(Gemma), 음성 출력(Piper) |
 
@@ -44,11 +45,11 @@ ls src/models/Piper/ko_KR-kss-medium.onnx
 
 ## 2. 코드 받기
 
-저장소를 받은 폴더에서 최신 코드를 받고, 두 파일을 `~/vision-llm`으로 복사합니다.
+저장소를 받은 폴더에서 최신 코드를 받고, 세 파일을 `~/vision-llm`으로 복사합니다.
 
 ```bash
 git pull
-cp final_vision.py final_llm.py ~/vision-llm/
+cp final_main.py final_vision.py final_llm.py ~/vision-llm/
 ```
 
 ## 3. 마이크와 스피커 확인
@@ -66,18 +67,12 @@ MIC_DEVICE = "plughw:1,0"   # plughw:card번호,device번호
 
 ## 4. 실행
 
-터미널 2개를 열고, 수업에서 사용한 가상환경(`.piper_venv`가 아닌 것)을 켠 상태로 실행합니다.
+수업에서 사용한 가상환경(`.piper_venv`가 아닌 것)을 켜고 실행합니다.
 
 ```bash
-# 터미널 1
 cd ~/vision-llm
-python3 final_vision.py
-```
-
-```bash
-# 터미널 2
-cd ~/vision-llm
-python3 final_llm.py
+source .venv/bin/activate
+python3 final_main.py
 ```
 
 ## 5. 사용 방법
@@ -103,15 +98,13 @@ python3 final_llm.py
 |---|---|
 | `l` | YOLO가 모르는 물건일 때 직접 시작 / 종료 |
 | `f` | 화면 180도 회전 켜기 / 끄기 |
-| `q` | `final_vision.py` 종료 |
-
-`final_llm.py`는 터미널에서 `Ctrl + C`로 종료합니다.
+| `q` | 전체 종료 |
 
 ## 6. 문제 해결
 
 | 문제 | 해결 방법 |
 |---|---|
-| 카메라를 열 수 없음 | 카메라를 쓰는 다른 프로그램을 종료하고 다시 실행 |
+| 카메라를 열 수 없음 | 카메라를 쓰는 다른 프로그램을 종료하고 `sudo systemctl restart nvargus-daemon` 후 다시 실행 |
 | 화면이 거꾸로 보임 | `f` 키 누르기 |
 | 물건에 테두리가 안 생김 | `l` 키를 눌러 직접 시작 |
 | 명령을 알아듣지 못함 | `LISTENING`이 뜬 뒤 마이크 가까이에서 또박또박 말하기 |

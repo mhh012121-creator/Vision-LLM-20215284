@@ -14,6 +14,7 @@ cd ~/vision-llm
 ### 2. 코드 받기
 
 ```bash
+wget -O final_main.py https://raw.githubusercontent.com/mhh012121-creator/Vision-LLM-20215284/main/final_main.py
 wget -O final_vision.py https://raw.githubusercontent.com/mhh012121-creator/Vision-LLM-20215284/main/final_vision.py
 wget -O final_llm.py https://raw.githubusercontent.com/mhh012121-creator/Vision-LLM-20215284/main/final_llm.py
 ```
@@ -40,29 +41,25 @@ speaker-test -t wav -c 2 -l 1
 
 ## B. 실행할 때마다
 
-### 1. 터미널 1: 카메라
+### 1. 실행
 
 터미널 앞에 `(.piper_venv)`가 보이면 먼저 `deactivate`를 입력합니다.
 
 ```bash
 cd ~/vision-llm
 source .venv/bin/activate
-python3 final_vision.py
+python3 final_main.py
 ```
 
-카메라 창이 뜰 때까지 기다립니다.
+`final_main.py`가 카메라(`final_vision.py`)와 음성·Gemma(`final_llm.py`)를 차례로 실행합니다. 세 파일이 같은 폴더에 있어야 합니다.
 
-### 2. 터미널 2: 음성과 Gemma
+### 2. 카메라가 켜지지 않을 때
 
-새 터미널을 열고 입력합니다.
+카메라를 쓰는 다른 프로그램을 끄고 카메라 서비스를 다시 시작한 뒤 실행합니다.
 
 ```bash
-cd ~/vision-llm
-source .venv/bin/activate
-python3 final_llm.py
+sudo systemctl restart nvargus-daemon
 ```
-
-> `.venv` 폴더가 없다고 나오면 `ls -a ~/vision-llm`으로 수업용 가상환경 이름을 확인해서 바꿔 입력합니다. `.piper_venv`는 사용하지 않습니다.
 
 ### 3. 사용
 
@@ -73,5 +70,4 @@ python3 final_llm.py
 
 ### 4. 종료
 
-- 터미널 2: `Ctrl + C`
-- 카메라 창: `q` 키
+카메라 창에서 `q` 키를 누르면 모두 종료됩니다.
