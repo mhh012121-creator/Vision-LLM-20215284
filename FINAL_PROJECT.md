@@ -78,7 +78,7 @@ python3 final_main.py
 ## 5. 사용 방법
 
 1. 화면 가운데 흰색 박스 안에 물건을 2초 이상 보여줍니다. 물건 테두리가 초록색으로 바뀝니다.
-2. 화면 왼쪽 위에 `LISTENING`이 뜨면 4초 안에 말합니다.
+2. 화면 왼쪽 위에 `LISTENING`이 뜨면 5초 안에 말합니다.
 3. 음성 답변을 듣습니다. 물건을 계속 보여주면 이어서 질문할 수 있습니다.
 
 ### 화면 상태
@@ -88,6 +88,7 @@ python3 final_main.py
 | `START final_llm.py` | `final_llm.py`가 아직 실행되지 않음 |
 | `LOADING` | Gemma 모델을 불러오는 중 |
 | `SHOW OBJECT` | 물건을 기다리는 중 |
+| `GET READY` | 녹음 준비 중 (아직 말하지 않기) |
 | `LISTENING` | 녹음 중 (이때 말하기) |
 | `THINKING` | 답을 만드는 중 |
 | `SPEAKING` | 음성으로 답하는 중 |

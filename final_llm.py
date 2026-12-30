@@ -23,16 +23,16 @@ MIC_DEVICE = "plughw:1,0"
 AUDIO_FILE = "src/audio/input.wav"
 WHISPER_PATH = "whisper.cpp/build-cpu/bin/whisper-cli"
 WHISPER_MODEL = "whisper.cpp/models/ggml-base.bin"
-RECORD_SECONDS = 4
+RECORD_SECONDS = 6
 
 PIPER_PYTHON = ".piper_venv/bin/python"
 PIPER_KOREAN = "src/models/Piper/ko_KR-kss-medium.onnx"
 PIPER_ENGLISH = "src/models/Piper/en_US-lessac-medium.onnx"
 OUTPUT_FILE = "src/audio/response.wav"
 
-# 음성 명령을 구분할 단어 (Whisper가 비슷하게 잘못 듣는 경우도 포함)
-READ_WORDS = ["글씨", "글시", "글자", "읽어", "일거", "써 있", "써있", "쓰여", "적혀"]
-OBJECT_WORDS = ["뭐", "모야", "무엇", "무슨", "물건", "영어"]
+# 음성 명령을 구분할 단어 (Whisper가 비슷하게 잘못 듣는 경우도 포함, 띄어쓰기 없이 작성)
+READ_WORDS = ["글", "읽", "일거", "일어줘", "익어", "써있", "쓰여", "적혀"]
+OBJECT_WORDS = ["뭐", "머야", "모야", "무엇", "무슨", "물건", "물껀", "물권", "영어"]
 
 OBJECT_PROMPT = """
 Instruction:
@@ -80,7 +80,9 @@ def load_vision_data():
 
 
 def speech_to_text():
-    subprocess.run(
+    set_status("GET READY")
+
+    recorder = subprocess.Popen(
         [
             "pasuspender", "--",
             "arecord",
@@ -90,9 +92,16 @@ def speech_to_text():
             "-c", "1",
             "-d", str(RECORD_SECONDS),
             AUDIO_FILE,
-        ],
-        check=True,
+        ]
     )
+
+    # 녹음이 시작된 뒤에 LISTENING을 표시해서 말의 앞부분이 잘리지 않게 함
+    time.sleep(1)
+    set_status("LISTENING")
+    print("\n말씀해 주세요. (이 물건이 뭐야? / 글씨 읽어줘)")
+
+    if recorder.wait() != 0:
+        raise RuntimeError("녹음에 실패했습니다. arecord -l로 마이크 번호를 확인하세요.")
 
     set_status("THINKING")
 
@@ -157,6 +166,9 @@ def text_to_speech(text):
 
 # 음성 명령 구분: "READ", "OBJECT", "" 중 하나
 def get_command(question):
+    # 띄어쓰기를 다르게 알아들어도 구분할 수 있게 공백 제거
+    question = question.replace(" ", "")
+
     # "뭐라고 써 있어?"처럼 겹치는 경우가 있어서 글씨 읽기를 먼저 확인
     for word in READ_WORDS:
         if word in question:
@@ -248,8 +260,6 @@ try:
             continue
 
         # 1. 음성 입력
-        set_status("LISTENING")
-        print("\n말씀해 주세요. (이 물건이 뭐야? / 글씨 읽어줘)")
         question = speech_to_text()
         print("[STT]", question)
 

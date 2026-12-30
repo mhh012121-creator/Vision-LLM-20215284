@@ -64,7 +64,7 @@ sudo systemctl restart nvargus-daemon
 ### 3. 사용
 
 1. 화면 가운데 박스에 물건을 2초 이상 보여줍니다. (테두리가 안 생기면 카메라 창에서 `l` 키)
-2. `LISTENING`이 뜨면 4초 안에 말합니다.
+2. `LISTENING`이 뜨면 5초 안에 말합니다.
    - "이 물건이 뭐야?"
    - "글씨 읽어줘"
 
