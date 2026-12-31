@@ -13,6 +13,7 @@
 |---|---|
 | `final_main.py` | 아래 두 파일을 한 번에 실행하고 종료 |
 | `final_vision.py` | CSI 카메라, YOLO 물건 탐지, 이벤트 감지, 이미지와 JSON 저장 |
+| `final_vision_text.py` | `final_vision.py`에 글씨 영역 박스(파란색) 표시를 추가한 버전 |
 | `final_llm.py` | 음성 인식(Whisper), 이미지 이해(Gemma), 음성 출력(Piper) |
 
 ```text

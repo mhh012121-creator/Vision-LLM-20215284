@@ -71,3 +71,40 @@ sudo systemctl restart nvargus-daemon
 ### 4. 종료
 
 카메라 창에서 `q` 키를 누르면 모두 종료됩니다.
+
+## C. 글씨 박스를 표시하고, 결과만 깔끔하게 출력하기
+
+터미널 2개에서 따로 실행하는 방법입니다. (`final_main.py`는 사용하지 않습니다.)
+
+### 1. 코드 받기 (처음 한 번만)
+
+```bash
+cd ~/vision-llm
+wget -O final_vision_text.py https://raw.githubusercontent.com/mhh012121-creator/Vision-LLM-20215284/main/final_vision_text.py
+```
+
+### 2. 터미널 1: 카메라 (글씨 영역을 파란색 박스로 표시)
+
+```bash
+cd ~/vision-llm
+source .venv/bin/activate
+python3 final_vision_text.py
+```
+
+### 3. 터미널 2: 결과만 출력
+
+녹음 메시지와 경고를 숨기고, 물건 이름이나 읽은 글씨만 보여줍니다.
+
+```bash
+cd ~/vision-llm
+source .venv/bin/activate
+python3 -u final_llm.py 2>/dev/null | sed -u -n 's/^\[Gemma\] //p'
+```
+
+- "말씀해 주세요" 안내도 숨겨지므로, 카메라 화면에 `LISTENING`이 뜨면 말합니다.
+- 에러 메시지도 숨겨집니다. 아무것도 나오지 않으면 `python3 final_llm.py`로 실행해서 확인합니다.
+
+### 4. 종료
+
+- 터미널 2: `Ctrl + C`
+- 카메라 창: `q` 키
