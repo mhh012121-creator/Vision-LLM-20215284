@@ -81,6 +81,7 @@ sudo systemctl restart nvargus-daemon
 ```bash
 cd ~/vision-llm
 wget -O final_vision_text.py https://raw.githubusercontent.com/mhh012121-creator/Vision-LLM-20215284/main/final_vision_text.py
+wget -O final_llm_clean.py https://raw.githubusercontent.com/mhh012121-creator/Vision-LLM-20215284/main/final_llm_clean.py
 ```
 
 ### 2. 터미널 1: 카메라 (글씨 영역을 파란색 박스로 표시)
@@ -98,11 +99,7 @@ python3 final_vision_text.py
 ```bash
 cd ~/vision-llm
 source .venv/bin/activate
-python3 -u final_llm.py 2>/dev/null | sed -u -n -E '
-/^말씀/p
-/^\[STT\].*(글씨|글시|글자|읽어|일거|써 ?있|쓰여|적혀)/{s/.*/선택: 글씨 읽기/p;b}
-/^\[STT\].*(뭐|모야|무엇|무슨|물건|영어)/{s/.*/선택: 물건 이름 알아보기/p;b}
-s/^\[Gemma\] /결과: /p'
+python3 final_llm_clean.py
 ```
 
 출력 예시:
@@ -113,8 +110,7 @@ s/^\[Gemma\] /결과: /p'
 결과: 신라면
 ```
 
-- 알아듣지 못한 말은 표시하지 않고 "말씀해 주세요"가 다시 나옵니다.
-- 에러 메시지도 숨겨집니다. 아무것도 나오지 않으면 `python3 final_llm.py`로 실행해서 확인합니다.
+- 알아듣지 못하면 "다시 말씀해 주세요."가 나옵니다.
 
 ### 4. 종료
 
